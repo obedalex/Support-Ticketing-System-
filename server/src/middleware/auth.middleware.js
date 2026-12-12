@@ -21,7 +21,7 @@ export async function authenticate(req, res, next) {
 
   const user = await prisma.user.findUnique({
     where: { id: claims.userId },
-    select: { id: true, role: true },
+    select: { id: true, name: true, email: true, role: true },
   });
   if (!user) {
     return res.status(401).json({ message: "Invalid or expired access token" });

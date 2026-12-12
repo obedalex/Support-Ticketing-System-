@@ -225,6 +225,32 @@ async function ticketAccount(label, role = "WORKER") {
   return { id, token: login.body.accessToken };
 }
 
+test("returns the current public profile and role for a valid bearer token", async () => {
+  const worker = await ticketAccount("current-user");
+  const getProfile = async (token) => {
+    const response = await fetch(baseUrl + "/auth/me", {
+      headers: token ? { authorization: "Bearer " + token } : {},
+      signal: AbortSignal.timeout(5000),
+    });
+    return { status: response.status, body: await response.json() };
+  };
+  const profile = { id: worker.id, username: "current-user", email: emailFor("current-user") };
+  assert.deepEqual(await getProfile(worker.token), {
+    status: 200,
+    body: { user: { ...profile, role: "WORKER" } },
+  });
+  await prisma.user.update({ where: { id: worker.id }, data: { role: "DEVELOPER" } });
+  assert.deepEqual(await getProfile(worker.token), {
+    status: 200,
+    body: { user: { ...profile, role: "DEVELOPER" } },
+  });
+  assert.equal((await getProfile()).status, 401);
+  assert.equal((await getProfile("invalid")).status, 401);
+  assert.equal((await getProfile(jwt.sign({ userId: worker.id }, secret, { expiresIn: -1 }))).status, 401);
+  await prisma.user.delete({ where: { id: worker.id } });
+  assert.equal((await getProfile(worker.token)).status, 401);
+});
+
 async function ticketRequest(token, { path = "", method = "GET", body } = {}) {
   const headers = {};
   if (token !== undefined) headers.authorization = "Bearer " + token;

@@ -1,11 +1,16 @@
 import express from "express";
 import { login, register } from "../controllers/auth.controller.js";
+import { authenticate } from "../middleware/auth.middleware.js";
 
 const router = express.Router();
 
 router.use(express.json());
 router.post("/register", register);
 router.post("/login", login);
+router.get("/me", authenticate, (req, res) => {
+  const { id, name, email, role } = req.user;
+  res.json({ user: { id, username: name, email, role } });
+});
 
 router.use((error, req, res, next) => {
   if (res.headersSent) {
