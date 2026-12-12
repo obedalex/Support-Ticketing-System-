@@ -2,6 +2,7 @@ import express from "express";
 import cors from "cors";
 import prisma from "./config/prisma.js";
 import authRouter from "./routes/auth.routes.js";
+import ticketRouter from "./routes/ticket.routes.js";
 
 if (!process.env.JWT_SECRET?.trim()) {
   throw new Error("JWT_SECRET is required to start the server");
@@ -11,6 +12,7 @@ const app = express();
 
 app.use(cors());
 app.use("/auth", authRouter);
+app.use("/tickets", ticketRouter);
 
 // Health check
 app.get("/", (req, res) => {
