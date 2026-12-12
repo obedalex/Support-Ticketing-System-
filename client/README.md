@@ -2,6 +2,20 @@
 
 This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
 
+## Run the support ticket client
+
+Start the Express API, then run `pnpm dev` from `client/`. The development
+server uses `http://localhost:5000` for API requests by default. Set
+`VITE_API_BASE_URL` before starting Vite or building to select a different API
+origin or prefix.
+
+Production builds use `/api` on the current origin by default. Configure the
+host to forward `/api/*` to Express with the prefix stripped and serve
+`index.html` for client routes such as `/tickets/:id`.
+
+Run `pnpm test` for the frontend flow tests. Sessions are held in memory, so
+refreshing requires signing in again.
+
 Currently, two official plugins are available:
 
 - [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
