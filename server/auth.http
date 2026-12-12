@@ -1,0 +1,92 @@
+# Start the API with pnpm start from server/. Send Register before Login and the
+# other requests that reuse its response. Registration saves a new test account.
+@baseUrl = http://localhost:5000
+@testPassword = ManualTest123!
+@registeredEmail = {{register.response.body.$.user.email}}
+
+### API health (200)
+GET {{baseUrl}}/
+
+### Database health (200, status: connected)
+GET {{baseUrl}}/health/db
+
+### Register (201, returns the public user)
+# @name register
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "username": "Manual Tester",
+  "email": "manual-{{$guid}}@example.test",
+  "password": "{{testPassword}}"
+}
+
+### Login (200, returns the same user and an accessToken)
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{registeredEmail}}",
+  "password": "{{testPassword}}"
+}
+
+### Duplicate registration (409)
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "username": "Manual Tester",
+  "email": "{{registeredEmail}}",
+  "password": "{{testPassword}}"
+}
+
+### Wrong password (401, Invalid email or password)
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{registeredEmail}}",
+  "password": "WrongPassword123!"
+}
+
+### Unknown account (401, Invalid email or password)
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "unknown-{{$guid}}@example.test",
+  "password": "{{testPassword}}"
+}
+
+### Missing registration username (400)
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "email": "manual-{{$guid}}@example.test",
+  "password": "{{testPassword}}"
+}
+
+### Password too short (400)
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "username": "Manual Tester",
+  "email": "manual-{{$guid}}@example.test",
+  "password": "short"
+}
+
+### Missing login password (400)
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{registeredEmail}}"
+}
+
+### Malformed JSON (400)
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{"username":
