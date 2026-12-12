@@ -1,0 +1,166 @@
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// User roles
+enum UserRole {
+  WORKER
+  DEVELOPER
+}
+
+// Ticket statuses
+enum TicketStatus {
+  SENT
+  UNDER_REVIEW
+  ON_HOLD
+  DONE
+  CANCELLED
+  REOPENED
+}
+
+enum NotificationType {
+  TICKET_ASSIGNED
+  TICKET_STATUS_CHANGED
+  NEW_MESSAGE
+}
+
+model User {
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  passwordHash String
+  role         UserRole @default(WORKER)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  // Tickets created by this user
+  createdTickets Ticket[] @relation("TicketCreator")
+
+  // Tickets assigned to this user
+  assignedTickets Ticket[] @relation("TicketAssignee")
+
+  // Messages written by this user
+  messages Message[]
+
+  // Ticket status changes made by this user
+  ticketHistory TicketHistory[]
+
+  // Files uploaded by this user
+  attachments Attachment[]
+
+  // Notifications received by this user
+  receivedNotifications Notification[] @relation("NotificationRecipient")
+
+  // Notifications created by this user's actions
+  actedNotifications Notification[] @relation("NotificationActor")
+}
+
+model Ticket {
+  id          String       @id @default(cuid())
+  title       String
+  description String
+  status      TicketStatus @default(SENT)
+
+  // Worker who created the ticket
+  createdById String
+  createdBy   User   @relation("TicketCreator", fields: [createdById], references: [id], onDelete: Restrict)
+
+  // Developer responsible for fixing the ticket
+  assignedToId String?
+  assignedTo   User?  @relation("TicketAssignee", fields: [assignedToId], references: [id], onDelete: SetNull)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  messages     Message[]
+  history      TicketHistory[]
+  attachments  Attachment[]
+  notifications Notification[]
+
+  @@index([status])
+  @@index([createdById])
+  @@index([assignedToId])
+  @@index([createdAt])
+}
+
+model Message {
+  id       String @id @default(cuid())
+  content  String
+
+  ticketId String
+  ticket   Ticket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+
+  authorId String
+  author   User   @relation(fields: [authorId], references: [id], onDelete: Restrict)
+
+  createdAt DateTime @default(now())
+
+  @@index([ticketId, createdAt])
+  @@index([authorId, createdAt])
+}
+
+model TicketHistory {
+  id String @id @default(cuid())
+
+  ticketId String
+  ticket   Ticket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+
+  oldStatus TicketStatus?
+  newStatus TicketStatus
+
+  changedById String
+  changedBy   User @relation(fields: [changedById], references: [id], onDelete: Restrict)
+
+  createdAt DateTime @default(now())
+
+  @@index([ticketId, createdAt])
+  @@index([changedById, createdAt])
+}
+
+model Attachment {
+  id       String @id @default(cuid())
+  fileName String
+  fileUrl  String
+  mimeType String
+  fileSize Int
+
+  ticketId String
+  ticket   Ticket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+
+  uploadedById String
+  uploadedBy   User @relation(fields: [uploadedById], references: [id], onDelete: Restrict)
+
+  createdAt DateTime @default(now())
+
+  @@index([ticketId])
+  @@index([uploadedById, createdAt])
+}
+
+model Notification {
+  id String @id @default(cuid())
+
+  recipientId String
+  recipient   User @relation("NotificationRecipient", fields: [recipientId], references: [id], onDelete: Cascade)
+
+  actorId String?
+  actor   User? @relation("NotificationActor", fields: [actorId], references: [id], onDelete: SetNull)
+
+  ticketId String?
+  ticket   Ticket? @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+
+  type    NotificationType
+  title   String
+  message String
+  readAt  DateTime?
+
+  createdAt DateTime @default(now())
+
+  @@index([recipientId, createdAt])
+  @@index([recipientId, readAt])
+  @@index([ticketId])
+}
